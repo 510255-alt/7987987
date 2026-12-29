@@ -1,0 +1,2030 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f2e9">
+  <title>番茄時間｜專注一件事</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5f2e9;
+      --paper-deep: #eae6da;
+      --ink: #1d342b;
+      --muted: #68766d;
+      --green: #315c45;
+      --green-dark: #244633;
+      --tomato: #d9573b;
+      --tomato-dark: #b9452e;
+      --line: #d8d7ca;
+      --white: #fffdf7;
+      --shadow: 0 16px 40px rgb(31 54 40 / 9%);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      position: relative;
+      isolation: isolate;
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background-color: var(--paper);
+      background-image: radial-gradient(#315c4510 0.7px, transparent 0.7px);
+      background-size: 8px 8px;
+      font-family: "Avenir Next", Avenir, "Trebuchet MS", sans-serif;
+    }
+
+    button, input { font: inherit; }
+    button { color: inherit; }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      width: min(1120px, calc(100% - 48px));
+      min-height: 100vh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      min-height: 88px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 50% 50% 48% 48%;
+      color: var(--white);
+      background: var(--tomato);
+      font-family: Georgia, serif;
+      font-size: 20px;
+      box-shadow: 0 4px 10px rgb(217 87 59 / 20%);
+    }
+    .brand-name { font-family: Georgia, "Times New Roman", serif; font-size: 21px; letter-spacing: 0; }
+    .brand-caption { margin-top: 2px; color: var(--muted); font-size: 11px; letter-spacing: 0; }
+
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .quiet-button, .icon-button {
+      min-height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: rgb(255 253 247 / 65%);
+      cursor: pointer;
+      transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
+    }
+    .quiet-button { padding: 0 14px; color: var(--green-dark); font-size: 13px; }
+    .icon-button { width: 40px; display: grid; place-items: center; font-size: 18px; }
+    .quiet-button:hover, .icon-button:hover { border-color: var(--green); background: var(--white); }
+    .wallpaper-layer, .wallpaper-scrim { position: fixed; inset: 0; pointer-events: none; }
+    .wallpaper-layer { z-index: -2; overflow: hidden; background: transparent; }
+    .wallpaper-media { width: 100%; height: 100%; object-fit: cover; }
+    .wallpaper-scrim { z-index: -1; background: rgb(245 242 233 / var(--wallpaper-wash, 72%)); }
+    .wallpaper-upload { min-height: 42px; display: flex; align-items: center; justify-content: center; border: 1px dashed #9ba99a; border-radius: 3px; color: var(--green-dark); background: #fffdf780; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .wallpaper-upload input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+    .wallpaper-help { margin: 9px 0 18px; color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .wallpaper-row { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px; }
+    .wallpaper-row label, .wallpaper-setting { display: grid; gap: 7px; margin-top: 14px; color: var(--muted); font-size: 11px; }
+    .wallpaper-row select, .wallpaper-setting select { width: 100%; min-width: 0; height: 40px; padding: 0 9px; border: 1px solid var(--line); border-radius: 3px; color: var(--ink); background: var(--white); }
+    .wallpaper-nav { display: flex; gap: 6px; }
+    .wallpaper-nav button { width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 3px; background: transparent; cursor: pointer; }
+    .wallpaper-delete { min-height: 40px; padding: 0 10px; border: 1px solid #d6aaa0; border-radius: 3px; color: #944c3e; background: transparent; font-size: 11px; cursor: pointer; }
+    .wallpaper-check { display: flex !important; align-items: center; gap: 8px; color: var(--ink) !important; font-size: 12px !important; }
+    .wallpaper-check input { width: 16px; height: 16px; accent-color: var(--green); }
+    .wallpaper-setting input[type="range"] { width: 100%; accent-color: var(--green); }
+    .wallpaper-library { max-height: 120px; overflow: auto; margin: 12px 0 0; padding: 0; list-style: none; }
+    .wallpaper-library li { padding: 7px 0; border-bottom: 1px solid var(--line); color: var(--ink); font-size: 11px; overflow-wrap: anywhere; }
+    button:disabled { cursor: not-allowed; opacity: 0.55; }
+    button:active { transform: translateY(1px); }
+    button:focus-visible, input:focus-visible { outline: 3px solid #d9573b66; outline-offset: 2px; }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(270px, 0.8fr);
+      gap: 64px;
+      align-items: center;
+      padding: 48px 0 54px;
+    }
+
+    .timer-panel { display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .eyebrow { margin: 0 0 12px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; }
+    h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(30px, 4vw, 44px); font-weight: 400; letter-spacing: 0; }
+      .pet-stage { position: relative; width: min(100%, 580px); height: 270px; margin: 12px 0 0; overflow: hidden; touch-action: none; user-select: none; }
+      .pet-tools { position: absolute; z-index: 3; top: 9px; left: 8px; right: 8px; display: flex; align-items: center; gap: 6px; }
+      .pet-label { flex: 1; color: var(--green-dark); font-size: 11px; font-weight: 700; }
+      .pet-control { min-height: 30px; padding: 0 9px; border: 1px solid var(--line); border-radius: 3px; color: var(--green-dark); background: #fffdf7d9; font-size: 10px; cursor: pointer; }
+      .pet-control[aria-pressed="false"] { color: var(--muted); }
+      .pet-control[hidden], .pet-status[hidden] { display: none; }
+      .pet-image-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+      .pet-character { position: absolute; z-index: 2; top: var(--pet-y, 58%); left: var(--pet-x, 50%); width: 130px; height: 170px; overflow: visible; transform: translate(-50%, -50%); transform-origin: 50% 50%; animation: pet-float 3.8s ease-in-out infinite; cursor: grab; touch-action: none; user-select: none; -webkit-user-drag: none; }
+      .pet-character:active { cursor: grabbing; }
+      .pet-character:focus-visible { outline: 2px solid var(--tomato); outline-offset: 3px; border-radius: 40%; }
+      .pet-character-custom { object-fit: contain; }
+        .pet-character[hidden] { display: none !important; }
+        .pet-character-custom[hidden] { display: none !important; }
+      .pet-character.pet-spin { animation: pet-spin 760ms cubic-bezier(.2,.8,.2,1); }
+      body.pet-static .pet-character { animation: none; }
+      .pet-status { position: absolute; z-index: 4; right: 8px; bottom: 8px; left: 8px; margin: 0; padding: 6px 9px; border-radius: 3px; color: var(--green-dark); background: #fffdf7dd; font-size: 11px; text-align: center; pointer-events: none; }
+      @keyframes pet-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+      @keyframes pet-spin { 0% { transform: translate(-50%, -50%) rotate(0); } 55% { transform: translate(-50%, -58%) rotate(12deg); } 100% { transform: translate(-50%, -50%) rotate(0); } }
+      .garden-caption { position: absolute; z-index: 1; right: 12px; bottom: 9px; left: 12px; color: #385c4a; font-size: 10px; text-align: center; text-shadow: 0 1px 8px #f5f2e9; pointer-events: none; }
+      .garden-caption strong { margin-right: 5px; color: var(--green-dark); font-family: Georgia, "Times New Roman", serif; font-size: 12px; font-weight: 400; }
+      .garden-status { position: absolute; top: 50%; left: 50%; z-index: 2; width: 85%; margin: 0; padding: 8px; border-radius: 4px; color: var(--muted); background: #fffdf7cc; font-size: 12px; text-align: center; transform: translate(-50%, -50%); }
+    .mode-switch {
+      display: flex;
+      gap: 4px;
+      margin-top: 28px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: #eae6daaa;
+    }
+    .mode-button {
+      min-height: 37px;
+      padding: 0 14px;
+      border: 0;
+      border-radius: 3px;
+      color: var(--muted);
+      background: transparent;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .mode-button[aria-pressed="true"] { color: var(--white); background: var(--green); box-shadow: 0 2px 5px #1d342b20; }
+
+    .timer-face {
+      --progress: 100%;
+      position: relative;
+      width: min(340px, 72vw);
+      aspect-ratio: 1;
+      margin: 28px 0 20px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: conic-gradient(var(--tomato) var(--progress), #dfdbce var(--progress));
+      box-shadow: var(--shadow);
+    }
+    .timer-face::before {
+      position: absolute;
+      inset: 9px;
+      border: 1px solid #d8d7ca;
+      border-radius: 50%;
+      background: var(--white);
+      content: "";
+    }
+    .timer-inner { position: relative; z-index: 1; display: grid; justify-items: center; gap: 6px; }
+    .timer-readout { color: var(--ink); font-family: Georgia, "Times New Roman", serif; font-size: clamp(66px, 9vw, 92px); font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: 0; }
+    .timer-caption { color: var(--muted); font-size: 12px; }
+
+    .timer-controls { display: flex; align-items: center; gap: 12px; }
+    .start-button {
+      min-width: 148px;
+      min-height: 48px;
+      padding: 0 24px;
+      border: 0;
+      border-radius: 4px;
+      color: var(--white);
+      background: var(--tomato);
+      box-shadow: 0 5px 12px rgb(217 87 59 / 18%);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 150ms ease, transform 150ms ease;
+    }
+    .start-button:hover { background: var(--tomato-dark); }
+    .secondary-control {
+      width: 44px;
+      height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: transparent;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .secondary-control:hover { background: #fffdf799; }
+
+    .cycle-strip { margin-top: 27px; display: flex; align-items: center; gap: 8px; }
+    .cycle-dot { width: 10px; height: 10px; border: 1px solid #b7bdb1; border-radius: 50%; background: transparent; }
+    .cycle-dot.complete { border-color: var(--tomato); background: var(--tomato); }
+    .cycle-label { margin-left: 4px; color: var(--muted); font-size: 11px; }
+
+    .side-panel {
+      min-height: 480px;
+      padding: 12px 0 12px 36px;
+      border-left: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+    }
+    .side-heading { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 15px; border-bottom: 1px solid var(--line); }
+    .side-heading h2 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 23px; font-weight: 400; }
+    .session-count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .task-form { display: flex; gap: 8px; margin: 18px 0 10px; }
+    .task-input {
+      width: 100%;
+      min-width: 0;
+      height: 42px;
+      padding: 0 11px;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      color: var(--ink);
+      background: var(--white);
+      font-size: 13px;
+    }
+    .add-button {
+      flex: 0 0 42px;
+      width: 42px;
+      height: 42px;
+      border: 0;
+      border-radius: 3px;
+      color: var(--white);
+      background: var(--green);
+      font-size: 22px;
+      cursor: pointer;
+    }
+    .add-button:hover { background: var(--green-dark); }
+    .task-list { margin: 0; padding: 0; list-style: none; }
+    .task-item {
+      min-height: 48px;
+      display: grid;
+      grid-template-columns: 18px 1fr 30px;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid #d8d7ca99;
+      color: var(--ink);
+      font-size: 13px;
+    }
+    .task-item.selected { color: var(--green-dark); font-weight: 700; }
+    .task-item.done .task-name { color: #89938a; text-decoration: line-through; }
+    .task-check { width: 16px; height: 16px; accent-color: var(--green); cursor: pointer; }
+    .task-name { overflow-wrap: anywhere; cursor: pointer; }
+    .remove-task { width: 28px; height: 28px; border: 0; border-radius: 3px; color: #788177; background: transparent; font-size: 17px; cursor: pointer; }
+    .remove-task:hover { color: var(--tomato-dark); background: #d9573b12; }
+    .empty-state { padding: 16px 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+    .focus-note { margin-top: auto; padding: 16px 0 0; border-top: 1px solid var(--line); color: var(--muted); font-family: Georgia, "Times New Roman", serif; font-size: 15px; font-style: italic; line-height: 1.55; }
+    .focus-note strong { display: block; margin-bottom: 4px; color: var(--green); font-family: "Avenir Next", Avenir, "Trebuchet MS", sans-serif; font-size: 10px; font-style: normal; letter-spacing: 1px; text-transform: uppercase; }
+    .ambient-panel { display: none; margin-top: 24px; padding-top: 17px; border-top: 1px solid var(--line); }
+    .ambient-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 13px; }
+    .ambient-heading h3 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 18px; font-weight: 400; }
+    .ambient-button { min-height: 32px; padding: 0 10px; border: 1px solid var(--green); border-radius: 3px; color: var(--green-dark); background: transparent; font-size: 11px; cursor: pointer; }
+    .ambient-button[aria-pressed="true"] { color: var(--white); background: var(--green); }
+    .ambient-control { display: grid; grid-template-columns: 64px 1fr 38px; align-items: center; gap: 10px; margin-top: 10px; color: var(--muted); font-size: 12px; }
+    .ambient-control input { width: 100%; accent-color: var(--green); }
+    .ambient-control output { color: var(--ink); font-size: 11px; text-align: right; font-variant-numeric: tabular-nums; }
+  .mini-dock[hidden] { display: none; }
+  .mini-dock { position: fixed; z-index: 20; right: 20px; bottom: 20px; width: min(330px, calc(100vw - 32px)); padding: 13px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--white); box-shadow: 0 16px 42px rgb(31 54 40 / 20%); }
+  .mini-dock .mini-shell { padding: 0; }
+  .mini-dock .mini-close { min-width: 30px !important; width: 30px; margin-left: auto; color: var(--muted); }
+
+    footer { min-height: 52px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; }
+    footer span:last-child { font-variant-numeric: tabular-nums; }
+
+    body.immersive-mode {
+      --paper: #e9eee5;
+      --paper-deep: #dce5d9;
+      --line: #cbd6c9;
+      background-color: var(--paper);
+    }
+    body.immersive-mode .app-shell { width: min(1440px, calc(100% - 72px)); }
+    body.immersive-mode main { gap: clamp(60px, 9vw, 140px); }
+    body.immersive-mode .timer-face { width: min(410px, 40vw); }
+      body.immersive-mode .pet-stage { height: 320px; }
+    body.immersive-mode .ambient-panel { display: block; }
+    body.immersive-mode .side-panel { min-height: 540px; }
+
+    dialog {
+      width: min(420px, calc(100% - 32px));
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      color: var(--ink);
+      background: var(--paper);
+      box-shadow: 0 24px 80px #17251c40;
+    }
+    dialog::backdrop { background: #17251c77; backdrop-filter: blur(2px); }
+    .settings-form { padding: 24px; }
+    .settings-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .settings-title h2 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 24px; font-weight: 400; }
+    .close-button { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 3px; background: transparent; font-size: 18px; cursor: pointer; }
+    .duration-fields { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    .duration-fields label { display: grid; gap: 7px; color: var(--muted); font-size: 11px; }
+    .duration-fields input { width: 100%; height: 40px; padding: 0 9px; border: 1px solid var(--line); border-radius: 3px; color: var(--ink); background: var(--white); }
+    .settings-hint { margin: 14px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .alert-options { display: grid; gap: 11px; margin-top: 18px; color: var(--ink); font-size: 12px; }
+    .alert-options label { display: flex; align-items: center; gap: 9px; }
+    .alert-options input { width: 16px; height: 16px; accent-color: var(--green); }
+    .stats-total { margin: 0 0 17px; color: var(--green); font-size: 13px; font-weight: 700; }
+    .stats-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+    .stats-row { display: grid; grid-template-columns: 74px 1fr 60px; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
+    .stats-row strong { color: var(--ink); font-size: 12px; font-weight: 600; text-align: right; }
+    .stats-bar { height: 8px; overflow: hidden; border-radius: 4px; background: var(--paper-deep); }
+    .stats-bar span { display: block; height: 100%; min-width: 0; border-radius: inherit; background: var(--tomato); }
+    .stats-empty { color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .save-settings { width: 100%; min-height: 42px; margin-top: 20px; border: 0; border-radius: 3px; color: var(--white); background: var(--green); font-weight: 700; cursor: pointer; }
+    .save-settings:hover { background: var(--green-dark); }
+    .toast {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      max-width: min(360px, calc(100% - 48px));
+      padding: 12px 16px;
+      border-left: 3px solid var(--tomato);
+      color: var(--white);
+      background: var(--ink);
+      box-shadow: var(--shadow);
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+    .toast.visible { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 760px) {
+      .app-shell { width: min(100% - 32px, 540px); }
+      .topbar { min-height: 72px; }
+      .brand-caption { display: none; }
+      .brand { gap: 8px; }
+      .brand-mark { width: 34px; height: 34px; }
+      .brand-name { font-size: 18px; }
+      .top-actions { gap: 4px; }
+      .quiet-button { width: 36px; min-height: 36px; padding: 0; overflow: hidden; color: transparent; font-size: 0; }
+      .quiet-button::before { display: block; color: var(--green-dark); font-size: 10px; }
+      #stats-button::before { content: "統計"; }
+      #immersive-button::before { content: "沉浸"; }
+      #pip-button::before { content: "浮窗"; }
+      #background-button::before { content: "背景"; }
+      #pet-image-button { display: none; }
+      .icon-button { width: 36px; min-height: 36px; }
+      main { grid-template-columns: 1fr; gap: 38px; padding: 32px 0 38px; }
+      .pet-stage { height: 220px; margin-top: 8px; }
+      .pet-character { width: 118px; height: 154px; }
+      .timer-face { width: min(300px, 72vw); margin-top: 24px; }
+      .side-panel { min-height: 0; padding: 0; border: 0; }
+      .focus-note { margin-top: 24px; }
+      footer { gap: 12px; font-size: 9px; }
+      body.immersive-mode .app-shell { width: min(100% - 32px, 540px); }
+      body.immersive-mode main { gap: 38px; }
+      body.immersive-mode .timer-face { width: min(300px, 72vw); }
+      body.immersive-mode .pet-stage { height: 220px; }
+      body.immersive-mode .side-panel { min-height: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wallpaper-layer" aria-hidden="true">
+    <img class="wallpaper-media" id="wallpaper-image" alt="" hidden>
+    <video class="wallpaper-media" id="wallpaper-video" muted loop playsinline hidden></video>
+  </div>
+  <div class="wallpaper-scrim" id="wallpaper-scrim" aria-hidden="true"></div>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand" aria-label="番茄時間">
+        <div class="brand-mark" aria-hidden="true">t</div>
+        <div>
+          <div class="brand-name">番茄時間</div>
+          <div class="brand-caption">留一點空白，專心做好眼前的事。</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="quiet-button" id="stats-button" type="button">今日統計</button>
+        <button class="quiet-button" id="immersive-button" type="button" aria-pressed="false" title="切換沉浸全螢幕">沉浸模式</button>
+        <button class="quiet-button" id="pip-button" type="button" title="開啟置頂迷你計時窗">迷你浮窗</button>
+        <button class="quiet-button" id="background-button" type="button" title="選擇與管理背景">背景</button>
+        <button class="quiet-button" id="pet-image-button" type="button" title="更換桌寵圖片">更換桌寵圖</button>
+        <button class="icon-button" id="settings-button" type="button" aria-label="計時設定" title="計時設定">⚙</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="timer-panel" aria-labelledby="page-title">
+        <p class="eyebrow" id="today-label">今天，慢慢來</p>
+        <h1 id="page-title">專注一件事</h1>
+        <section class="pet-stage" id="pet-stage" aria-label="番茄鐘桌寵移動區">
+          <div class="pet-tools">
+            <span class="pet-label">桌寵・苔語</span>
+            <label class="pet-control" for="pet-image-file" title="使用自訂桌寵圖片">換圖<input class="pet-image-input" id="pet-image-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"></label>
+            <button class="pet-control" id="pet-image-reset" type="button" title="還原預設桌寵" hidden>還原</button>
+            <button class="pet-control" id="pet-position-reset" type="button" title="將桌寵移回中央">回正</button>
+            <button class="pet-control" id="garden-motion" type="button" aria-pressed="true">動態：開</button>
+          </div>
+          <svg class="pet-character" id="garden-pet" viewBox="0 0 200 260" role="button" aria-label="苔語，一位原創森林精靈桌寵；拖曳移動，點擊轉身" tabindex="0" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="petHair" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4e9b88"/><stop offset="1" stop-color="#23675e"/></linearGradient>
+              <linearGradient id="petCape" x1="0" y1="0" x2="0.8" y2="1"><stop stop-color="#89aa78"/><stop offset="1" stop-color="#507957"/></linearGradient>
+              <linearGradient id="petDress" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff3d9"/><stop offset="1" stop-color="#dfd1ad"/></linearGradient>
+            </defs>
+            <ellipse cx="101" cy="246" rx="38" ry="7" fill="#48664c" opacity=".2"/>
+            <path d="M79 204 76 235q1 7 10 7t10-7l2-31m15 0 3 31q2 7 10 7t10-8l-2-31" fill="#e8c29a" stroke="#385947" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M75 233q9-5 19 2l5 7q-1 5-13 5-14 0-14-6zm34 2q10-7 20-1l6 7q-1 6-15 6-13 0-13-6z" fill="#604b3e" stroke="#385947" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M64 132q36-21 73 0l15 72q-25 17-67 13-22-2-37-13z" fill="url(#petCape)" stroke="#385947" stroke-width="4" stroke-linejoin="round"/>
+            <path d="m81 135 19 13 19-13 9 68q-28 14-58 0z" fill="url(#petDress)" stroke="#385947" stroke-width="3" stroke-linejoin="round"/>
+            <path d="m86 137 14 13 14-13-5 21-9 8-9-8z" fill="#fff7e8" stroke="#a89978" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M67 139q-16 11-18 31l11 9 17-23m56-17q16 8 19 28l-10 10-18-22" fill="url(#petCape)" stroke="#385947" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M91 166q9 9 18 0l-3 20-6 8-7-8z" fill="#c17b59"/>
+            <path d="M79 201q22 7 44 0m-52 9q28 10 62 0" fill="none" stroke="#b4c58f" stroke-width="3" stroke-linecap="round"/>
+            <path d="M61 86 27 65q-9-3-10 4 4 23 41 39m82-22 33-22q9-2 10 5-4 22-42 37" fill="#f0caa6" stroke="#385947" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M47 89q-1-42 23-57 32-23 66 1 21 16 18 58l-7 46q-8 17-23 18H76q-18-5-23-24z" fill="url(#petHair)" stroke="#244e49" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M55 91q2-32 17-44 7 27 23 34-3-23 5-37 11 23 31 27l-2-24q25 18 24 49l-7 40q-8 12-14 12l-4-46q-9 7-19 4-23-1-37-17l-1 59q-12-5-16-17z" fill="url(#petHair)" stroke="#244e49" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M68 92q2-22 15-25m13 18q4-19 15-24m13 22q8-11 17-9" fill="none" stroke="#8dc7aa" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+            <path d="M68 98q7-11 17 0m29 0q8-11 17 0" fill="none" stroke="#384d41" stroke-width="3" stroke-linecap="round"/>
+            <ellipse cx="81" cy="112" rx="7" ry="10" fill="#bd8a45"/><ellipse cx="122" cy="112" rx="7" ry="10" fill="#bd8a45"/>
+            <ellipse cx="81" cy="114" rx="3" ry="6" fill="#263c36"/><ellipse cx="122" cy="114" rx="3" ry="6" fill="#263c36"/>
+            <circle cx="83" cy="110" r="2.2" fill="#fff8e8"/><circle cx="124" cy="110" r="2.2" fill="#fff8e8"/>
+            <path d="M96 132q5 4 10 0" fill="none" stroke="#a96b58" stroke-width="2.5" stroke-linecap="round"/>
+            <ellipse cx="67" cy="126" rx="8" ry="4" fill="#e8967e" opacity=".48"/><ellipse cx="137" cy="126" rx="8" ry="4" fill="#e8967e" opacity=".48"/>
+            <path d="M113 58q14-16 30-7l-10 12q-11 4-20-5" fill="#e5bb69" stroke="#4b7055" stroke-width="2"/>
+            <g transform="translate(140 61)"><circle r="5" fill="#f2cc72"/><circle cy="-7" r="4" fill="#f2cc72"/><circle cx="7" r="4" fill="#f2cc72"/><circle cy="7" r="4" fill="#f2cc72"/><circle cx="-7" r="4" fill="#f2cc72"/><circle r="2" fill="#fff2cc"/></g>
+            <path d="M99 191q7 5 14 0" fill="none" stroke="#e4bd69" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <img class="pet-character pet-character-custom" id="garden-pet-custom" alt="" draggable="false" hidden>
+          <p class="pet-status" id="garden-status" role="status" hidden></p>
+        </section>
+        <div class="mode-switch" role="group" aria-label="計時模式">
+          <button class="mode-button" type="button" data-mode="focus" aria-pressed="true">專注</button>
+          <button class="mode-button" type="button" data-mode="short" aria-pressed="false">短休息</button>
+          <button class="mode-button" type="button" data-mode="long" aria-pressed="false">長休息</button>
+        </div>
+        <div class="timer-face" id="timer-face" role="timer" aria-label="剩餘時間 25 分鐘">
+          <div class="timer-inner">
+            <div class="timer-readout" id="timer-readout">25:00</div>
+            <div class="timer-caption" id="timer-caption">準備好就開始</div>
+          </div>
+        </div>
+        <div class="timer-controls">
+          <button class="secondary-control" id="reset-button" type="button" aria-label="重新計時" title="重新計時">↺</button>
+          <button class="start-button" id="start-button" type="button">開始專注</button>
+          <button class="secondary-control" id="skip-button" type="button" aria-label="跳過此階段" title="跳過此階段">↪</button>
+        </div>
+        <div class="cycle-strip" id="cycle-strip" aria-label="今日完成的專注循環"></div>
+      </section>
+
+      <aside class="side-panel" aria-labelledby="tasks-heading">
+        <div class="side-heading">
+          <h2 id="tasks-heading">待辦清單</h2>
+          <span class="session-count" id="session-count">今日 0 個番茄</span>
+        </div>
+        <form class="task-form" id="task-form">
+          <input class="task-input" id="task-input" type="text" maxlength="100" placeholder="接下來要完成什麼？" aria-label="新增待辦事項">
+          <button class="add-button" type="submit" aria-label="新增事項" title="新增事項">+</button>
+        </form>
+        <ul class="task-list" id="task-list"></ul>
+        <section class="ambient-panel" aria-labelledby="ambient-heading">
+          <div class="ambient-heading">
+            <h3 id="ambient-heading">聲景混音</h3>
+            <button class="ambient-button" id="ambient-toggle" type="button" aria-pressed="false">播放聲景</button>
+          </div>
+          <label class="ambient-control" for="rain-volume"><span>雨聲</span><input id="rain-volume" type="range" min="0" max="100" value="28"><output id="rain-level">28%</output></label>
+          <label class="ambient-control" for="cafe-volume"><span>咖啡廳</span><input id="cafe-volume" type="range" min="0" max="100" value="0"><output id="cafe-level">0%</output></label>
+        </section>
+        <p class="focus-note"><strong>給自己的提醒</strong><span id="focus-note-text">不必一次完成全部，只要開始下一步。</span></p>
+      </aside>
+    </main>
+
+    <footer>
+      <span>一個番茄，一次呼吸；休息也是進度的一部分。</span>
+      <span id="clock-label"></span>
+    </footer>
+  </div>
+
+  <dialog id="settings-dialog" aria-labelledby="settings-heading">
+    <form class="settings-form" id="settings-form">
+      <div class="settings-title">
+        <h2 id="settings-heading">計時設定</h2>
+        <button class="close-button" id="close-settings" type="button" aria-label="關閉設定">×</button>
+      </div>
+      <div class="duration-fields">
+        <label>專注（分鐘）<input id="focus-duration" type="number" min="1" max="120" required></label>
+        <label>短休息<input id="short-duration" type="number" min="1" max="30" required></label>
+        <label>長休息<input id="long-duration" type="number" min="1" max="60" required></label>
+      </div>
+      <p class="settings-hint">完成 4 個專注階段後，下一次休息會自動切換為長休息。</p>
+      <div class="alert-options">
+        <label><input id="sound-enabled" type="checkbox"> 計時結束時播放提示音</label>
+        <label><input id="notifications-enabled" type="checkbox"> 顯示系統通知（需允許瀏覽器通知）</label>
+      </div>
+      <button class="save-settings" type="submit">儲存設定</button>
+    </form>
+  </dialog>
+  <dialog id="stats-dialog" aria-labelledby="stats-heading">
+    <div class="settings-form">
+      <div class="settings-title">
+        <h2 id="stats-heading">本週專注紀錄</h2>
+        <button class="close-button" id="close-stats" type="button" aria-label="關閉統計">×</button>
+      </div>
+      <p class="stats-total" id="weekly-total"></p>
+      <ul class="stats-list" id="stats-list"></ul>
+    </div>
+  </dialog>
+  <dialog id="background-dialog" aria-labelledby="background-heading">
+    <div class="settings-form">
+      <div class="settings-title">
+        <h2 id="background-heading">背景素材</h2>
+        <button class="close-button" id="close-background" type="button" aria-label="關閉背景設定">×</button>
+      </div>
+      <label class="wallpaper-upload">加入圖片、GIF 或影片<input id="wallpaper-files" type="file" accept="image/*,video/*" multiple></label>
+      <p class="wallpaper-help">支援圖片、GIF、WebM 和 MP4。素材只儲存在此裝置，不會上傳；單檔上限 60 MB。</p>
+      <div class="wallpaper-row">
+        <label for="wallpaper-select">目前背景<select id="wallpaper-select"><option value="">使用花園背景</option></select></label>
+        <div class="wallpaper-nav"><button id="wallpaper-previous" type="button" aria-label="上一個背景" title="上一個背景">←</button><button id="wallpaper-next" type="button" aria-label="下一個背景" title="下一個背景">→</button></div>
+      </div>
+      <button class="wallpaper-delete" id="wallpaper-delete" type="button">刪除目前素材</button>
+      <label class="wallpaper-setting wallpaper-check"><input id="wallpaper-auto" type="checkbox"> 自動輪播背景</label>
+      <label class="wallpaper-setting" for="wallpaper-interval">輪播間隔<select id="wallpaper-interval"><option value="5">每 5 分鐘</option><option value="15" selected>每 15 分鐘</option><option value="30">每 30 分鐘</option><option value="60">每 60 分鐘</option></select></label>
+      <label class="wallpaper-setting" for="wallpaper-wash">可讀性遮罩 <output id="wallpaper-wash-value">72%</output><input id="wallpaper-wash" type="range" min="0" max="90" value="72"></label>
+    </div>
+  </dialog>
+  <div class="mini-dock" id="mini-dock" hidden>
+    <main class="mini-shell">
+      <div class="mini-heading"><span class="mini-mark">t</span><span class="mini-mode">專注</span><span class="mini-caption">已暫停</span></div>
+      <div class="mini-readout">25:00</div>
+      <div class="mini-track"><span class="mini-progress"></span></div>
+      <div class="mini-controls"><button type="button" data-mini-action="reset" aria-label="重新計時">↺</button><button class="mini-primary mini-toggle" type="button" data-mini-action="toggle">開始</button><button class="mini-close" type="button" data-mini-action="close" aria-label="關閉迷你視窗">×</button></div>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const defaults = { focus: 25, short: 5, long: 15 };
+      const modeLabels = { focus: "專注", short: "短休息", long: "長休息" };
+      const notes = [
+        "不必一次完成全部，只要開始下一步。",
+        "把注意力放回眼前，其他的稍後再說。",
+        "專心不是更用力，而是少切換一次。",
+        "做完一小段，也值得好好休息。"
+      ];
+      const storageKey = "tomato-time-state-v1";
+      const wallpaperDbName = "tomato-time-wallpapers-v1";
+      const wallpaperSettingsKey = "tomato-time-wallpaper-settings-v1";
+      const wallpaperDefaults = { activeId: "", auto: false, interval: 15, wash: 72 };
+      let wallpaperSettings = { ...wallpaperDefaults };
+      let wallpaperItems = [];
+      let wallpaperObjectUrl = null;
+      let wallpaperRotationTimer = null;
+      let wallpaperDbPromise = null;
+      try {
+        wallpaperSettings = { ...wallpaperDefaults, ...JSON.parse(localStorage.getItem(wallpaperSettingsKey) || "{}") };
+        if (![5, 15, 30, 60].includes(Number(wallpaperSettings.interval))) wallpaperSettings.interval = 15;
+        wallpaperSettings.wash = Math.max(0, Math.min(90, Number(wallpaperSettings.wash) || 0));
+      } catch { wallpaperSettings = { ...wallpaperDefaults }; }
+      const elements = {
+        readout: document.querySelector("#timer-readout"),
+        face: document.querySelector("#timer-face"),
+        caption: document.querySelector("#timer-caption"),
+        start: document.querySelector("#start-button"),
+        cycle: document.querySelector("#cycle-strip"),
+        count: document.querySelector("#session-count"),
+        taskList: document.querySelector("#task-list"),
+        taskInput: document.querySelector("#task-input"),
+        toast: document.querySelector("#toast"),
+        dialog: document.querySelector("#settings-dialog"),
+        statsDialog: document.querySelector("#stats-dialog"),
+        statsList: document.querySelector("#stats-list"),
+        weeklyTotal: document.querySelector("#weekly-total")
+      };
+
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem(storageKey) || "{}"); } catch { saved = {}; }
+      function dateKey(date = new Date()) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        return `${year}-${month}-${day}`;
+      }
+
+      const savedHistory = saved.dailyHistory && typeof saved.dailyHistory === "object" && !Array.isArray(saved.dailyHistory) ? saved.dailyHistory : {};
+      const savedTimer = saved.timer && typeof saved.timer === "object" ? saved.timer : {};
+      const initialMode = ["focus", "short", "long"].includes(savedTimer.mode) ? savedTimer.mode : "focus";
+      const initialDeadline = Number.isFinite(savedTimer.deadline) ? savedTimer.deadline : null;
+      const wasRunning = Boolean(savedTimer.running && initialDeadline);
+      const restoredRemaining = wasRunning
+        ? Math.max(0, Math.ceil((initialDeadline - Date.now()) / 1000))
+        : Number.isInteger(savedTimer.remaining) && savedTimer.remaining >= 0
+          ? savedTimer.remaining
+          : (saved.durations?.[initialMode] || defaults[initialMode]) * 60;
+      const restoredExpired = wasRunning && restoredRemaining === 0;
+      let audioContext = null;
+      let pipWindow = null;
+      let noiseBuffer = null;
+      let ambientPlaying = false;
+      let fullscreenImmersive = false;
+      const ambientLayers = new Map();
+      const state = {
+        durations: { ...defaults, ...(saved.durations || {}) },
+        mode: initialMode,
+        remaining: restoredRemaining,
+        deadline: wasRunning && !restoredExpired ? initialDeadline : null,
+        running: wasRunning && !restoredExpired,
+        dailyHistory: { ...savedHistory },
+        preferences: {
+          sound: saved.preferences?.sound !== false,
+          notifications: Boolean(saved.preferences?.notifications)
+        },
+        tasks: Array.isArray(saved.tasks) ? saved.tasks : [],
+        selectedTask: Number.isInteger(saved.selectedTask) ? saved.selectedTask : null,
+        toastTimeout: null
+      };
+
+      function persist() {
+        const cutoff = new Date();
+        cutoff.setDate(cutoff.getDate() - 90);
+        Object.keys(state.dailyHistory).forEach((key) => {
+          if (key < dateKey(cutoff)) delete state.dailyHistory[key];
+        });
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            durations: state.durations,
+            dailyHistory: state.dailyHistory,
+            preferences: state.preferences,
+            timer: {
+              mode: state.mode,
+              remaining: state.running ? Math.max(0, Math.ceil((state.deadline - Date.now()) / 1000)) : state.remaining,
+              running: state.running,
+              deadline: state.running ? state.deadline : null
+            },
+            tasks: state.tasks,
+            selectedTask: state.selectedTask
+          }));
+        } catch (error) {
+          console.warn("無法保存番茄鐘狀態。", error);
+        }
+      }
+
+      function todayCompleted() {
+        return state.dailyHistory[dateKey()] || 0;
+      }
+
+      function formatTime(seconds) {
+        const minutes = Math.floor(seconds / 60).toString().padStart(2, "0");
+        const remainder = (seconds % 60).toString().padStart(2, "0");
+        return `${minutes}:${remainder}`;
+      }
+
+      function renderMini() {
+        const views = [];
+        if (pipWindow && !pipWindow.closed) views.push(pipWindow.document);
+        const dock = document.querySelector("#mini-dock");
+        if (dock && !dock.hidden) views.push(document);
+        views.forEach((miniDocument) => {
+          const readout = miniDocument.querySelector(".mini-readout");
+          if (!readout) return;
+          readout.textContent = formatTime(state.remaining);
+          miniDocument.querySelector(".mini-mode").textContent = modeLabels[state.mode];
+          miniDocument.querySelector(".mini-caption").textContent = state.running ? "計時中" : "已暫停";
+          miniDocument.querySelector(".mini-toggle").textContent = state.running ? "暫停" : "開始";
+          const progress = (state.remaining / (state.durations[state.mode] * 60)) * 100;
+          miniDocument.querySelector(".mini-progress").style.width = `${progress}%`;
+        });
+      }
+
+      function renderTimer() {
+        elements.readout.textContent = formatTime(state.remaining);
+        elements.caption.textContent = state.running ? `${modeLabels[state.mode]}進行中` : "準備好就開始";
+        elements.start.textContent = state.running ? "暫停計時" : state.remaining < state.durations[state.mode] * 60 ? "繼續計時" : state.mode === "focus" ? "開始專注" : "開始休息";
+        const total = state.durations[state.mode] * 60;
+        const progress = total ? (state.remaining / total) * 100 : 100;
+        elements.face.style.setProperty("--progress", `${progress}%`);
+        elements.face.setAttribute("aria-label", `剩餘時間 ${Math.ceil(state.remaining / 60)} 分鐘`);
+        document.title = `${formatTime(state.remaining)}｜番茄時間`;
+        renderMini();
+      }
+
+      function renderCycles() {
+        const completed = todayCompleted();
+        const currentCycle = completed % 4;
+        elements.cycle.replaceChildren();
+        for (let index = 0; index < 4; index += 1) {
+          const dot = document.createElement("span");
+          dot.className = `cycle-dot${index < currentCycle ? " complete" : ""}`;
+          dot.setAttribute("aria-hidden", "true");
+          elements.cycle.append(dot);
+        }
+        const label = document.createElement("span");
+        label.className = "cycle-label";
+        label.textContent = `第 ${currentCycle + 1} / 4 個循環`;
+        elements.cycle.append(label);
+        elements.count.textContent = `今日 ${completed} 個番茄`;
+      }
+
+      function renderStats() {
+        const days = Array.from({ length: 7 }, (_, index) => {
+          const date = new Date();
+          date.setDate(date.getDate() - (6 - index));
+          return { date, count: state.dailyHistory[dateKey(date)] || 0 };
+        });
+        const total = days.reduce((sum, day) => sum + day.count, 0);
+        const maximum = Math.max(1, ...days.map((day) => day.count));
+        elements.weeklyTotal.textContent = `近 7 天完成 ${total} 個番茄`;
+        elements.statsList.replaceChildren();
+        if (total === 0) {
+          const empty = document.createElement("li");
+          empty.className = "stats-empty";
+          empty.textContent = "完成第一個專注階段後，這裡會留下你的每週紀錄。";
+          elements.statsList.append(empty);
+          return;
+        }
+        days.forEach(({ date, count }) => {
+          const row = document.createElement("li");
+          row.className = "stats-row";
+          const label = document.createElement("span");
+          label.textContent = dateKey(date) === dateKey() ? "今天" : new Intl.DateTimeFormat("zh-TW", { month: "numeric", day: "numeric" }).format(date);
+          const bar = document.createElement("div");
+          bar.className = "stats-bar";
+          const fill = document.createElement("span");
+          fill.style.width = `${(count / maximum) * 100}%`;
+          bar.append(fill);
+          const value = document.createElement("strong");
+          value.textContent = `${count} 個`;
+          row.append(label, bar, value);
+          elements.statsList.append(row);
+        });
+      }
+
+      function renderTasks() {
+        elements.taskList.replaceChildren();
+        if (state.tasks.length === 0) {
+          const empty = document.createElement("li");
+          empty.className = "empty-state";
+          empty.textContent = "清單還是空的。寫下一件小事，讓專注有個方向。";
+          elements.taskList.append(empty);
+          return;
+        }
+        state.tasks.forEach((task, index) => {
+          const item = document.createElement("li");
+          item.className = `task-item${task.done ? " done" : ""}${state.selectedTask === index ? " selected" : ""}`;
+          const checkbox = document.createElement("input");
+          checkbox.className = "task-check";
+          checkbox.type = "checkbox";
+          checkbox.checked = Boolean(task.done);
+          checkbox.setAttribute("aria-label", `完成：${task.text}`);
+          checkbox.addEventListener("change", () => {
+            task.done = checkbox.checked;
+            persist();
+            renderTasks();
+          });
+          const name = document.createElement("span");
+          name.className = "task-name";
+          name.textContent = task.text;
+          name.title = "設為目前專注事項";
+          name.addEventListener("click", () => {
+            state.selectedTask = index;
+            persist();
+            renderTasks();
+          });
+          const remove = document.createElement("button");
+          remove.className = "remove-task";
+          remove.type = "button";
+          remove.textContent = "×";
+          remove.setAttribute("aria-label", `刪除：${task.text}`);
+          remove.addEventListener("click", () => {
+            state.tasks.splice(index, 1);
+            if (state.selectedTask === index) state.selectedTask = null;
+            else if (state.selectedTask > index) state.selectedTask -= 1;
+            persist();
+            renderTasks();
+          });
+          item.append(checkbox, name, remove);
+          elements.taskList.append(item);
+        });
+      }
+
+      function showToast(message) {
+        elements.toast.textContent = message;
+        elements.toast.classList.add("visible");
+        clearTimeout(state.toastTimeout);
+        state.toastTimeout = setTimeout(() => elements.toast.classList.remove("visible"), 3200);
+      }
+
+      function openWallpaperDatabase() {
+        if (wallpaperDbPromise) return wallpaperDbPromise;
+        wallpaperDbPromise = new Promise((resolve, reject) => {
+          const request = indexedDB.open(wallpaperDbName, 1);
+          request.onupgradeneeded = () => {
+            if (!request.result.objectStoreNames.contains("assets")) request.result.createObjectStore("assets", { keyPath: "id" });
+          };
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        return wallpaperDbPromise;
+      }
+
+      async function readWallpaperItems() {
+        const database = await openWallpaperDatabase();
+        return new Promise((resolve, reject) => {
+          const request = database.transaction("assets", "readonly").objectStore("assets").getAll();
+          request.onsuccess = () => resolve(request.result.filter((item) => item.category !== "pet").sort((left, right) => left.createdAt - right.createdAt));
+          request.onerror = () => reject(request.error);
+        });
+      }
+
+      async function writeWallpaperItem(item) {
+        const database = await openWallpaperDatabase();
+        return new Promise((resolve, reject) => {
+          const transaction = database.transaction("assets", "readwrite");
+          transaction.objectStore("assets").put(item);
+          transaction.oncomplete = resolve;
+          transaction.onerror = () => reject(transaction.error);
+        });
+      }
+
+      async function deleteWallpaperItem(id) {
+        const database = await openWallpaperDatabase();
+        return new Promise((resolve, reject) => {
+          const transaction = database.transaction("assets", "readwrite");
+          transaction.objectStore("assets").delete(id);
+          transaction.oncomplete = resolve;
+          transaction.onerror = () => reject(transaction.error);
+        });
+      }
+
+      function saveWallpaperSettings() {
+        try { localStorage.setItem(wallpaperSettingsKey, JSON.stringify(wallpaperSettings)); } catch {}
+      }
+
+      function renderWallpaperOptions() {
+        const select = document.querySelector("#wallpaper-select");
+        const activeId = wallpaperSettings.activeId;
+        select.replaceChildren(new Option("使用預設背景", ""));
+        wallpaperItems.forEach((item) => select.add(new Option(item.name, item.id)));
+        select.value = wallpaperItems.some((item) => item.id === activeId) ? activeId : "";
+        const list = document.querySelector("#wallpaper-library");
+        if (list) {
+          list.replaceChildren();
+          wallpaperItems.forEach((item) => {
+            const entry = document.createElement("li");
+            entry.textContent = `${item.type.startsWith("video/") ? "影片" : "圖片"} · ${item.name}`;
+            list.append(entry);
+          });
+        }
+        document.querySelector("#wallpaper-delete").disabled = !activeId;
+        const autoRotation = document.querySelector("#wallpaper-auto");
+        autoRotation.disabled = wallpaperItems.length < 2;
+        if (autoRotation.disabled && wallpaperSettings.auto) {
+          wallpaperSettings.auto = false;
+          autoRotation.checked = false;
+          saveWallpaperSettings();
+        }
+      }
+
+      function applyWallpaper(item) {
+        const image = document.querySelector("#wallpaper-image");
+        const video = document.querySelector("#wallpaper-video");
+        const scrim = document.querySelector("#wallpaper-scrim");
+        video.pause();
+        image.hidden = true;
+        video.hidden = true;
+        image.removeAttribute("src");
+        video.removeAttribute("src");
+        if (wallpaperObjectUrl) URL.revokeObjectURL(wallpaperObjectUrl);
+        wallpaperObjectUrl = null;
+        scrim.hidden = !item;
+        if (!item) return;
+        wallpaperObjectUrl = URL.createObjectURL(item.blob);
+        document.body.style.setProperty("--wallpaper-wash", `${wallpaperSettings.wash}%`);
+        if (item.type.startsWith("video/")) {
+          video.src = wallpaperObjectUrl;
+          video.hidden = false;
+          if (!document.hidden) video.play().catch(() => showToast("影片無法自動播放，請確認瀏覽器允許靜音播放。"));
+        } else {
+          image.src = wallpaperObjectUrl;
+          image.hidden = false;
+          image.onerror = () => showToast("無法讀取這個圖片檔案。");
+        }
+      }
+
+      function selectWallpaper(id) {
+        const item = wallpaperItems.find((entry) => entry.id === id);
+        wallpaperSettings.activeId = item ? item.id : "";
+        saveWallpaperSettings();
+        renderWallpaperOptions();
+        applyWallpaper(item);
+        scheduleWallpaperRotation();
+      }
+
+      function scheduleWallpaperRotation() {
+        clearTimeout(wallpaperRotationTimer);
+        if (!wallpaperSettings.auto || wallpaperItems.length < 2) return;
+        wallpaperRotationTimer = setTimeout(() => {
+          const currentIndex = wallpaperItems.findIndex((item) => item.id === wallpaperSettings.activeId);
+          const nextIndex = (currentIndex + 1) % wallpaperItems.length;
+          selectWallpaper(wallpaperItems[nextIndex].id);
+        }, Number(wallpaperSettings.interval) * 60000);
+      }
+
+      async function addWallpaperFiles(files) {
+        const accepted = files.filter((file) => file.type.startsWith("image/") || file.type.startsWith("video/"));
+        const oversized = accepted.filter((file) => file.size > 60 * 1024 * 1024);
+        const acceptedWithinLimit = accepted.filter((file) => file.size <= 60 * 1024 * 1024);
+        if (accepted.length === 0) {
+          showToast("請選擇圖片、GIF 或影片檔案。");
+          return;
+        }
+        if (oversized.length) showToast(`${oversized.length} 個檔案超過 60 MB，已略過。`);
+        const createdAt = Date.now();
+        try {
+          for (const [index, file] of acceptedWithinLimit.entries()) {
+            const id = globalThis.crypto?.randomUUID?.() || `${createdAt}-${index}-${Math.random().toString(36).slice(2)}`;
+            await writeWallpaperItem({ id, name: file.name, type: file.type, blob: file, createdAt: createdAt + index });
+          }
+          wallpaperItems = await readWallpaperItems();
+          renderWallpaperOptions();
+          if (acceptedWithinLimit.length) selectWallpaper(wallpaperItems[wallpaperItems.length - 1].id);
+          if (acceptedWithinLimit.length) showToast(`已加入 ${acceptedWithinLimit.length} 個背景素材。`);
+        } catch (error) {
+          console.error("無法保存背景素材。", error);
+          showToast("無法保存背景素材，請檢查瀏覽器儲存空間。");
+        }
+      }
+
+      function stepWallpaper(direction) {
+        if (wallpaperItems.length === 0) return;
+        const currentIndex = wallpaperItems.findIndex((item) => item.id === wallpaperSettings.activeId);
+        const nextIndex = (currentIndex + direction + wallpaperItems.length) % wallpaperItems.length;
+        selectWallpaper(wallpaperItems[nextIndex].id);
+      }
+
+      async function initializeWallpapers() {
+        try {
+          wallpaperItems = await readWallpaperItems();
+          renderWallpaperOptions();
+          const current = wallpaperItems.find((item) => item.id === wallpaperSettings.activeId);
+          if (current) applyWallpaper(current);
+          else {
+            wallpaperSettings.activeId = "";
+            applyWallpaper(null);
+          }
+          document.querySelector("#wallpaper-auto").checked = wallpaperSettings.auto;
+          document.querySelector("#wallpaper-interval").value = String(wallpaperSettings.interval);
+          document.querySelector("#wallpaper-wash").value = String(wallpaperSettings.wash);
+          document.querySelector("#wallpaper-wash-value").textContent = `${wallpaperSettings.wash}%`;
+          scheduleWallpaperRotation();
+        } catch (error) {
+          console.error("無法開啟本機背景素材庫。", error);
+          showToast("無法開啟背景素材庫；請確認瀏覽器允許本機儲存。");
+        }
+      }
+
+      function selectMode(mode) {
+        state.running = false;
+        state.deadline = null;
+        state.mode = mode;
+        state.remaining = state.durations[mode] * 60;
+        document.querySelectorAll(".mode-button").forEach((button) => {
+          button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
+        });
+        renderTimer();
+        persist();
+      }
+
+      function completeMode() {
+        state.running = false;
+        state.deadline = null;
+        if (state.mode === "focus") {
+          const key = dateKey();
+          state.dailyHistory[key] = (state.dailyHistory[key] || 0) + 1;
+          renderCycles();
+          const nextMode = state.dailyHistory[key] % 4 === 0 ? "long" : "short";
+          const message = `太好了，完成一個專注階段。接著是${modeLabels[nextMode]}。`;
+          showToast(message);
+          selectMode(nextMode);
+          notifyCompletion(message);
+        } else {
+          const message = "休息結束，準備好再開始下一段專注。";
+          showToast(message);
+          selectMode("focus");
+          notifyCompletion(message);
+        }
+        renderTimer();
+      }
+
+      function getAudioContext() {
+        const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextConstructor) return null;
+        try {
+          audioContext ||= new AudioContextConstructor();
+        } catch {
+          return null;
+        }
+        return audioContext;
+      }
+
+      function primeAudio() {
+        if (!state.preferences.sound) return;
+        const context = getAudioContext();
+        if (context?.state === "suspended") context.resume().catch(() => {});
+      }
+
+      function playAlarm() {
+        if (!state.preferences.sound || !audioContext) return;
+        const startAt = audioContext.currentTime;
+        [880, 660, 880].forEach((frequency, index) => {
+          const oscillator = audioContext.createOscillator();
+          const gain = audioContext.createGain();
+          const noteAt = startAt + index * 0.42;
+          oscillator.frequency.value = frequency;
+          oscillator.type = "sine";
+          gain.gain.setValueAtTime(0.0001, noteAt);
+          gain.gain.exponentialRampToValueAtTime(0.12, noteAt + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0001, noteAt + 0.34);
+          oscillator.connect(gain);
+          gain.connect(audioContext.destination);
+          oscillator.start(noteAt);
+          oscillator.stop(noteAt + 0.36);
+        });
+      }
+
+      function notifyCompletion(message) {
+        playAlarm();
+        if (state.preferences.notifications && "Notification" in window && Notification.permission === "granted") {
+          new Notification("番茄時間", { body: message });
+        }
+      }
+
+      function openMiniWindow() {
+        const dock = document.querySelector("#mini-dock");
+        if (!dock.hidden) {
+          dock.hidden = true;
+          return;
+        }
+        if (!("documentPictureInPicture" in window)) {
+          dock.hidden = false;
+          renderMini();
+          showToast("此瀏覽器不支援系統浮窗，已改用頁面內迷你視窗。");
+          return;
+        }
+        if (pipWindow && !pipWindow.closed) {
+          pipWindow.focus();
+          return;
+        }
+        window.documentPictureInPicture.requestWindow({ width: 320, height: 178 }).then((miniWindow) => {
+          pipWindow = miniWindow;
+          const miniDocument = pipWindow.document;
+          miniDocument.title = "番茄時間迷你浮窗";
+          miniDocument.body.innerHTML = `<main class="mini-shell">
+            <div class="mini-heading"><span class="mini-mark">t</span><span class="mini-mode">專注</span><span class="mini-caption">已暫停</span></div>
+            <div class="mini-readout">25:00</div>
+            <div class="mini-track"><span class="mini-progress"></span></div>
+            <div class="mini-controls"><button type="button" data-mini-action="reset" aria-label="重新計時">↺</button><button class="mini-primary mini-toggle" type="button" data-mini-action="toggle">開始</button></div>
+          </main>`;
+          const style = miniDocument.createElement("style");
+          style.textContent = `
+            * { box-sizing: border-box; }
+            body { margin: 0; color: #1d342b; background: #f5f2e9; font: 13px "Avenir Next", Avenir, sans-serif; }
+            .mini-shell { padding: 13px 16px; }
+            .mini-heading { display: flex; align-items: center; gap: 8px; color: #68766d; font-size: 11px; }
+            .mini-mark { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; color: white; background: #d9573b; font: 13px Georgia, serif; }
+            .mini-mode { color: #315c45; font-weight: 700; }
+            .mini-caption { margin-left: auto; }
+            .mini-readout { margin: 9px 0 7px; font: 44px/1 Georgia, serif; font-variant-numeric: tabular-nums; text-align: center; }
+            .mini-track { height: 5px; overflow: hidden; border-radius: 5px; background: #dfdbce; }
+            .mini-track span { display: block; width: 100%; height: 100%; border-radius: inherit; background: #d9573b; transition: width 250ms linear; }
+            .mini-controls { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
+            .mini-controls button { min-width: 42px; height: 30px; border: 1px solid #d8d7ca; border-radius: 3px; color: #1d342b; background: transparent; cursor: pointer; }
+            .mini-controls .mini-primary { min-width: 100px; border-color: #d9573b; color: white; background: #d9573b; font-weight: 700; }
+          `;
+          miniDocument.head.append(style);
+          miniDocument.addEventListener("click", (event) => {
+            const action = event.target.closest("[data-mini-action]")?.dataset.miniAction;
+            if (action === "toggle") elements.start.click();
+            if (action === "reset") document.querySelector("#reset-button").click();
+          });
+          pipWindow.addEventListener("pagehide", () => { pipWindow = null; });
+          dock.hidden = true;
+          renderMini();
+        }).catch(() => {
+          dock.hidden = false;
+          renderMini();
+          showToast("瀏覽器未建立系統浮窗，已改用頁面內迷你視窗。");
+        });
+      }
+
+      function toggleImmersive() {
+        const immersive = document.body.classList.contains("immersive-mode");
+        if (immersive) {
+          if (fullscreenImmersive) document.exitFullscreen().catch(() => setImmersive(false));
+          else setImmersive(false);
+          return;
+        }
+        setImmersive(true);
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().then(() => {
+            fullscreenImmersive = Boolean(document.fullscreenElement);
+          }).catch(() => showToast("沉浸版面已開啟；此環境未允許全螢幕。"));
+        }
+      }
+
+      function setImmersive(immersive) {
+        document.body.classList.toggle("immersive-mode", immersive);
+        const button = document.querySelector("#immersive-button");
+        button.setAttribute("aria-pressed", String(immersive));
+        button.textContent = immersive ? "退出沉浸" : "沉浸模式";
+      }
+
+      function setAmbientButton() {
+        const button = document.querySelector("#ambient-toggle");
+        button.textContent = ambientPlaying ? "停止聲景" : "播放聲景";
+        button.setAttribute("aria-pressed", String(ambientPlaying));
+      }
+
+      function stopAmbient() {
+        ambientPlaying = false;
+        ambientLayers.forEach(({ source }) => {
+          try { source.stop(); } catch {}
+        });
+        ambientLayers.clear();
+        setAmbientButton();
+      }
+
+      function updateAmbientLayers() {
+        if (!ambientPlaying) return;
+        const context = getAudioContext();
+        if (!context) {
+          stopAmbient();
+          showToast("此瀏覽器無法播放聲景。");
+          return;
+        }
+        if (context.state === "suspended") context.resume().catch(() => {});
+        if (!noiseBuffer) {
+          noiseBuffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
+          const samples = noiseBuffer.getChannelData(0);
+          for (let index = 0; index < samples.length; index += 1) samples[index] = Math.random() * 2 - 1;
+        }
+        const layers = [
+          { id: "rain", input: "#rain-volume", filter: "lowpass", frequency: 1800 },
+          { id: "cafe", input: "#cafe-volume", filter: "bandpass", frequency: 650 }
+        ];
+        let active = false;
+        layers.forEach(({ id, input, filter, frequency }) => {
+          const level = Number(document.querySelector(input).value);
+          let layer = ambientLayers.get(id);
+          if (level === 0) {
+            if (layer) {
+              layer.source.stop();
+              ambientLayers.delete(id);
+            }
+            return;
+          }
+          active = true;
+          if (!layer) {
+            const source = context.createBufferSource();
+            const filterNode = context.createBiquadFilter();
+            const gain = context.createGain();
+            source.buffer = noiseBuffer;
+            source.loop = true;
+            filterNode.type = filter;
+            filterNode.frequency.value = frequency;
+            gain.gain.value = 0;
+            source.connect(filterNode);
+            filterNode.connect(gain);
+            gain.connect(context.destination);
+            source.start();
+            layer = { source, gain };
+            ambientLayers.set(id, layer);
+          }
+          layer.gain.gain.setTargetAtTime((level / 100) * 0.2, context.currentTime, 0.08);
+        });
+        if (!active) stopAmbient();
+      }
+
+      function toggleAmbient() {
+        if (ambientPlaying) {
+          stopAmbient();
+          return;
+        }
+        ambientPlaying = true;
+        setAmbientButton();
+        updateAmbientLayers();
+      }
+
+      function tick() {
+        if (!state.running) return;
+        state.remaining = Math.max(0, Math.ceil((state.deadline - Date.now()) / 1000));
+        if (state.remaining === 0) completeMode();
+        else renderTimer();
+      }
+
+      document.querySelectorAll(".mode-button").forEach((button) => {
+        button.addEventListener("click", () => selectMode(button.dataset.mode));
+      });
+      elements.start.addEventListener("click", () => {
+        if (state.running) {
+          state.remaining = Math.max(0, Math.ceil((state.deadline - Date.now()) / 1000));
+          if (state.remaining === 0) {
+            completeMode();
+            return;
+          }
+          state.running = false;
+          state.deadline = null;
+        } else {
+          primeAudio();
+          state.running = true;
+          state.deadline = Date.now() + state.remaining * 1000;
+        }
+        renderTimer();
+        persist();
+      });
+      document.querySelector("#reset-button").addEventListener("click", () => {
+        state.running = false;
+        state.deadline = null;
+        state.remaining = state.durations[state.mode] * 60;
+        renderTimer();
+        persist();
+      });
+      document.querySelector("#skip-button").addEventListener("click", () => {
+        if (state.mode === "focus") {
+          selectMode("short");
+          showToast("已跳過這段專注，完成數不會增加。");
+        } else {
+          selectMode("focus");
+        }
+      });
+      document.querySelector("#task-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const text = elements.taskInput.value.trim();
+        if (!text) return;
+        state.tasks.push({ text, done: false });
+        state.selectedTask = state.tasks.length - 1;
+        elements.taskInput.value = "";
+        persist();
+        renderTasks();
+        elements.taskInput.focus();
+      });
+      document.querySelector("#settings-button").addEventListener("click", () => {
+        document.querySelector("#focus-duration").value = state.durations.focus;
+        document.querySelector("#short-duration").value = state.durations.short;
+        document.querySelector("#long-duration").value = state.durations.long;
+        document.querySelector("#sound-enabled").checked = state.preferences.sound;
+        document.querySelector("#notifications-enabled").checked = state.preferences.notifications;
+        elements.dialog.showModal();
+      });
+      document.querySelector("#close-settings").addEventListener("click", () => elements.dialog.close());
+      document.querySelector("#settings-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const nextDurations = {
+          focus: Number(document.querySelector("#focus-duration").value),
+          short: Number(document.querySelector("#short-duration").value),
+          long: Number(document.querySelector("#long-duration").value)
+        };
+        if (Object.values(nextDurations).some((duration) => !Number.isInteger(duration) || duration < 1)) return;
+        const wantsNotifications = document.querySelector("#notifications-enabled").checked;
+        let notificationsEnabled = wantsNotifications && "Notification" in window;
+        if (notificationsEnabled && Notification.permission !== "granted") {
+          notificationsEnabled = await Notification.requestPermission() === "granted";
+        }
+        state.durations = nextDurations;
+        state.preferences = {
+          sound: document.querySelector("#sound-enabled").checked,
+          notifications: notificationsEnabled
+        };
+        state.running = false;
+        state.deadline = null;
+        state.remaining = nextDurations[state.mode] * 60;
+        persist();
+        renderTimer();
+        elements.dialog.close();
+        showToast("計時設定已儲存。");
+      });
+      document.querySelector("#stats-button").addEventListener("click", () => {
+        renderStats();
+        elements.statsDialog.showModal();
+      });
+      document.querySelector("#close-stats").addEventListener("click", () => elements.statsDialog.close());
+      document.querySelector("#background-button").addEventListener("click", async () => {
+        await wallpaperReady;
+        document.querySelector("#background-dialog").showModal();
+      });
+      document.querySelector("#close-background").addEventListener("click", () => document.querySelector("#background-dialog").close());
+      document.querySelector("#wallpaper-files").addEventListener("change", async (event) => {
+        await addWallpaperFiles(Array.from(event.target.files || []));
+        event.target.value = "";
+      });
+      document.querySelector("#wallpaper-select").addEventListener("change", (event) => selectWallpaper(event.target.value));
+      document.querySelector("#wallpaper-previous").addEventListener("click", () => stepWallpaper(-1));
+      document.querySelector("#wallpaper-next").addEventListener("click", () => stepWallpaper(1));
+      document.querySelector("#wallpaper-delete").addEventListener("click", async () => {
+        const id = wallpaperSettings.activeId;
+        if (!id) return;
+        try {
+          await deleteWallpaperItem(id);
+          wallpaperItems = await readWallpaperItems();
+          const next = wallpaperItems[0];
+          selectWallpaper(next ? next.id : "");
+          showToast("已刪除背景素材。");
+        } catch (error) {
+          console.error("無法刪除背景素材。", error);
+          showToast("無法刪除這個背景素材。");
+        }
+      });
+      document.querySelector("#wallpaper-auto").addEventListener("change", (event) => {
+        wallpaperSettings.auto = event.target.checked && wallpaperItems.length > 1;
+        event.target.checked = wallpaperSettings.auto;
+        saveWallpaperSettings();
+        scheduleWallpaperRotation();
+      });
+      document.querySelector("#wallpaper-interval").addEventListener("change", (event) => {
+        wallpaperSettings.interval = Number(event.target.value);
+        saveWallpaperSettings();
+        scheduleWallpaperRotation();
+      });
+      document.querySelector("#wallpaper-wash").addEventListener("input", (event) => {
+        wallpaperSettings.wash = Number(event.target.value);
+        document.querySelector("#wallpaper-wash-value").textContent = `${wallpaperSettings.wash}%`;
+        if (wallpaperSettings.activeId) document.body.style.setProperty("--wallpaper-wash", `${wallpaperSettings.wash}%`);
+        saveWallpaperSettings();
+      });
+      document.querySelector("#immersive-button").addEventListener("click", toggleImmersive);
+      document.querySelector("#pip-button").addEventListener("click", openMiniWindow);
+      document.querySelector("#ambient-toggle").addEventListener("click", toggleAmbient);
+      document.querySelector("#mini-dock").addEventListener("click", (event) => {
+        const action = event.target.closest("[data-mini-action]")?.dataset.miniAction;
+        if (action === "toggle") elements.start.click();
+        if (action === "reset") document.querySelector("#reset-button").click();
+        if (action === "close") document.querySelector("#mini-dock").hidden = true;
+      });
+      document.querySelector("#rain-volume").addEventListener("input", () => {
+        document.querySelector("#rain-level").textContent = `${document.querySelector("#rain-volume").value}%`;
+        updateAmbientLayers();
+      });
+      document.querySelector("#cafe-volume").addEventListener("input", () => {
+        document.querySelector("#cafe-level").textContent = `${document.querySelector("#cafe-volume").value}%`;
+        updateAmbientLayers();
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (document.fullscreenElement) {
+          fullscreenImmersive = true;
+          setImmersive(true);
+        } else if (fullscreenImmersive) {
+          fullscreenImmersive = false;
+          setImmersive(false);
+        }
+      });
+      document.addEventListener("keydown", (event) => {
+        if (!event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey || document.querySelector("dialog[open]")) return;
+        if (["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName) || event.target.isContentEditable) return;
+        const actions = {
+          KeyS: () => elements.start.click(),
+          KeyR: () => document.querySelector("#reset-button").click(),
+          KeyI: openMiniWindow,
+          KeyF: toggleImmersive
+        };
+        const action = actions[event.code];
+        if (action) {
+          event.preventDefault();
+          action();
+        }
+      });
+      document.addEventListener("visibilitychange", tick);
+      document.addEventListener("visibilitychange", () => {
+        const video = document.querySelector("#wallpaper-video");
+        if (document.hidden) video.pause();
+        else if (!video.hidden) video.play().catch(() => {});
+      });
+      window.addEventListener("beforeunload", () => {
+        clearTimeout(wallpaperRotationTimer);
+        if (wallpaperObjectUrl) URL.revokeObjectURL(wallpaperObjectUrl);
+      });
+
+      let displayedDate = dateKey();
+      function updateDateTime() {
+        const now = new Date();
+        document.querySelector("#today-label").textContent = new Intl.DateTimeFormat("zh-TW", { month: "long", day: "numeric", weekday: "long" }).format(now);
+        document.querySelector("#clock-label").textContent = new Intl.DateTimeFormat("zh-TW", { hour: "2-digit", minute: "2-digit" }).format(now);
+        document.querySelector("#focus-note-text").textContent = notes[now.getDate() % notes.length];
+        const currentDate = dateKey(now);
+        if (currentDate !== displayedDate) {
+          displayedDate = currentDate;
+          renderCycles();
+          persist();
+        }
+      }
+      updateDateTime();
+      renderTimer();
+      renderCycles();
+      renderTasks();
+      const wallpaperReady = initializeWallpapers();
+      if (!("documentPictureInPicture" in window)) {
+        const miniButton = document.querySelector("#pip-button");
+        miniButton.disabled = true;
+        miniButton.title = "此瀏覽器不支援迷你浮窗";
+      }
+      if (restoredExpired) completeMode();
+      setInterval(tick, 250);
+      setInterval(updateDateTime, 60000);
+    })();
+  </script>
+  <!-- The 3D garden scene is retired; keep its source inert for now.
+    import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
+
+    const canvas = document.querySelector("#garden-canvas");
+    const stage = document.querySelector("#garden-stage");
+    const status = document.querySelector("#garden-status");
+    const motionButton = document.querySelector("#garden-motion");
+    const petSvg = document.querySelector("#garden-pet");
+    const customPetImage = document.querySelector("#garden-pet-custom");
+    const petImageInput = document.querySelector("#pet-image-file");
+    const petResetButton = document.querySelector("#pet-image-reset");
+    const motionKey = "tomato-garden-motion-v1";
+    let customPetObjectUrl = null;
+    let petNoticeTimeout = 0;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let motionEnabled = !reducedMotion;
+    try {
+      const savedMotion = localStorage.getItem(motionKey);
+      if (savedMotion !== null) motionEnabled = savedMotion === "true";
+    } catch {}
+
+    function petNotice(message) {
+      status.textContent = message;
+      status.style.zIndex = "3";
+      status.hidden = false;
+      clearTimeout(petNoticeTimeout);
+      petNoticeTimeout = window.setTimeout(() => { status.hidden = true; }, 2800);
+    }
+
+    function openPetDatabase() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open("tomato-time-wallpapers-v1", 1);
+        request.onupgradeneeded = () => {
+          if (!request.result.objectStoreNames.contains("assets")) request.result.createObjectStore("assets", { keyPath: "id" });
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    function readSavedPet() {
+      return openPetDatabase().then((database) => new Promise((resolve, reject) => {
+        const request = database.transaction("assets", "readonly").objectStore("assets").get("custom-pet-image");
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => reject(request.error);
+      }));
+    }
+
+    function savePetImage(file) {
+      return openPetDatabase().then((database) => new Promise((resolve, reject) => {
+        const transaction = database.transaction("assets", "readwrite");
+        transaction.objectStore("assets").put({
+          id: "custom-pet-image",
+          category: "pet",
+          name: file.name,
+          type: file.type,
+          blob: file,
+          createdAt: Date.now()
+        });
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error);
+      }));
+    }
+
+    function removeSavedPet() {
+      return openPetDatabase().then((database) => new Promise((resolve, reject) => {
+        const transaction = database.transaction("assets", "readwrite");
+        transaction.objectStore("assets").delete("custom-pet-image");
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error);
+      }));
+    }
+
+    function showCustomPet(url, name) {
+      const previousUrl = customPetObjectUrl;
+      customPetObjectUrl = url;
+      customPetImage.src = url;
+      customPetImage.alt = `${name}，自訂桌寵`;
+      customPetImage.setAttribute("role", "button");
+      customPetImage.setAttribute("aria-label", `${name}，點擊讓桌寵轉一圈`);
+      customPetImage.tabIndex = 0;
+      customPetImage.hidden = false;
+      petSvg.hidden = true;
+      petResetButton.hidden = false;
+      if (previousUrl) URL.revokeObjectURL(previousUrl);
+    }
+
+    async function restoreSavedPet() {
+      try {
+        const savedPet = await readSavedPet();
+        if (savedPet?.blob) showCustomPet(URL.createObjectURL(savedPet.blob), savedPet.name);
+      } catch (error) {
+        console.warn("無法載入自訂桌寵圖片。", error);
+      }
+    }
+
+    document.querySelector("#pet-image-button").addEventListener("click", () => petImageInput.click());
+    petImageInput.addEventListener("change", async () => {
+      const file = petImageInput.files?.[0];
+      petImageInput.value = "";
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        petNotice("請選擇圖片檔案。");
+        return;
+      }
+      if (file.size > 15 * 1024 * 1024) {
+        petNotice("桌寵圖片上限為 15 MB。");
+        return;
+      }
+      const candidateUrl = URL.createObjectURL(file);
+      const preview = new Image();
+      preview.onload = async () => {
+        try {
+          await savePetImage(file);
+          showCustomPet(candidateUrl, file.name);
+          petNotice("自訂桌寵圖片已儲存到此裝置。");
+        } catch (error) {
+          URL.revokeObjectURL(candidateUrl);
+          console.error("無法保存自訂桌寵圖片。", error);
+          petNotice("無法保存圖片，請檢查瀏覽器儲存空間。");
+        }
+      };
+      preview.onerror = () => {
+        URL.revokeObjectURL(candidateUrl);
+        petNotice("無法讀取這個圖片檔案。");
+      };
+      preview.src = candidateUrl;
+    });
+
+    petResetButton.addEventListener("click", async () => {
+      try {
+        await removeSavedPet();
+        if (customPetObjectUrl) URL.revokeObjectURL(customPetObjectUrl);
+        customPetObjectUrl = null;
+        customPetImage.removeAttribute("src");
+        customPetImage.hidden = true;
+        petSvg.hidden = false;
+        petResetButton.hidden = true;
+        petNotice("已還原預設桌寵。");
+      } catch (error) {
+        console.error("無法還原桌寵圖片。", error);
+        petNotice("無法還原桌寵圖片，請稍後再試。");
+      }
+    });
+
+    restoreSavedPet();
+    window.addEventListener("beforeunload", () => {
+      if (customPetObjectUrl) URL.revokeObjectURL(customPetObjectUrl);
+    });
+    try {
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: false, antialias: false, powerPreference: "low-power" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color("#d9e9dc");
+      scene.fog = new THREE.Fog("#d9e9dc", 8, 18);
+      const camera = new THREE.OrthographicCamera(-4, 4, 2, -2, 0.1, 40);
+      camera.position.set(0, 4.2, 8);
+      camera.lookAt(0, 1.05, 0);
+
+      scene.add(new THREE.HemisphereLight("#fff9e9", "#718b69", 2.1));
+      const sunlight = new THREE.DirectionalLight("#fff2cf", 2.2);
+      sunlight.position.set(-4, 7, 5);
+      scene.add(sunlight);
+
+      const materials = {
+        grass: new THREE.MeshStandardMaterial({ color: "#98b783", roughness: 1 }),
+        hill: new THREE.MeshStandardMaterial({ color: "#84a978", roughness: 1 }),
+        leaf: new THREE.MeshStandardMaterial({ color: "#587f5b", roughness: 0.92 }),
+        leafLight: new THREE.MeshStandardMaterial({ color: "#a6c987", roughness: 0.92 }),
+        path: new THREE.MeshStandardMaterial({ color: "#d4c8a5", roughness: 1 }),
+        wood: new THREE.MeshStandardMaterial({ color: "#795b3d", roughness: 1 }),
+        gold: new THREE.MeshStandardMaterial({ color: "#e4bd69", roughness: 0.6, metalness: 0.12 })
+      };
+
+      const flatGround = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), materials.grass);
+      flatGround.rotation.x = -Math.PI / 2;
+      flatGround.position.y = -0.13;
+      scene.add(flatGround);
+
+      function addMesh(geometry, material, parent, position, scale) {
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.set(...position);
+        if (scale) mesh.scale.set(...scale);
+        parent.add(mesh);
+        return mesh;
+      }
+
+      const hillGeometry = new THREE.SphereGeometry(1, 9, 6);
+      [[-3.8, 0.2, -3.1, 2.7, 1.0, 0.65], [0, -0.1, -3.8, 3.5, 1.2, 0.7], [3.6, 0.25, -3, 2.6, 1.0, 0.7]].forEach(([x, y, z, sx, sy, sz]) => {
+        addMesh(hillGeometry, materials.hill, scene, [x, y, z], [sx, sy, sz]);
+      });
+
+      const pathGroup = new THREE.Group();
+      scene.add(pathGroup);
+      const stoneGeometry = new THREE.CylinderGeometry(0.34, 0.42, 0.08, 7);
+      for (let index = 0; index < 6; index += 1) {
+        const z = 1.5 - index * 0.66;
+        const x = Math.sin(index * 0.8) * 0.48;
+        const stone = addMesh(stoneGeometry, materials.path, pathGroup, [x, -0.035, z], [1, 1, 0.66]);
+        stone.rotation.y = index * 0.42;
+      }
+
+      const treeGeometry = new THREE.ConeGeometry(0.74, 1.45, 7);
+      const treeTrunkGeometry = new THREE.CylinderGeometry(0.11, 0.16, 0.5, 6);
+      [[-3.1, -1.5, 0.8], [3.2, -2.1, 0.95], [-2.4, -3.5, 0.7], [2.4, -3.7, 0.72]].forEach(([x, z, size]) => {
+        const tree = new THREE.Group();
+        tree.position.set(x, 0, z);
+        tree.scale.setScalar(size);
+        scene.add(tree);
+        addMesh(treeTrunkGeometry, materials.wood, tree, [0, 0.22, 0]);
+        addMesh(treeGeometry, materials.leaf, tree, [0, 1.05, 0]);
+        addMesh(new THREE.ConeGeometry(0.52, 1.08, 7), materials.leafLight, tree, [0, 1.66, 0]);
+      });
+
+      const flowerGroups = [];
+      const flowerColors = ["#e78e85", "#efc567", "#f1e5c7", "#b393c6", "#e0a9a3"];
+      function addFlower(x, z, height, color, index) {
+        const flower = new THREE.Group();
+        flower.position.set(x, 0, z);
+        flower.rotation.z = (index % 2 ? -1 : 1) * 0.08;
+        scene.add(flower);
+        addMesh(new THREE.CylinderGeometry(0.018, 0.03, height, 5), materials.leaf, flower, [0, height / 2, 0]);
+        const leaf = addMesh(new THREE.SphereGeometry(0.12, 6, 4), materials.leafLight, flower, [0.09, height * 0.4, 0], [1.5, 0.48, 0.55]);
+        leaf.rotation.z = -0.55;
+        const head = new THREE.Group();
+        head.position.y = height;
+        flower.add(head);
+        const petalMaterial = new THREE.MeshStandardMaterial({ color, roughness: 0.8 });
+        const petalGeometry = new THREE.SphereGeometry(0.09, 6, 4);
+        for (let petal = 0; petal < 5; petal += 1) {
+          const angle = (petal / 5) * Math.PI * 2;
+          const blossom = addMesh(petalGeometry, petalMaterial, head, [Math.cos(angle) * 0.11, Math.sin(angle) * 0.11, 0], [1, 0.7, 0.65]);
+          blossom.rotation.z = angle;
+        }
+        addMesh(new THREE.SphereGeometry(0.055, 6, 4), materials.gold, head, [0, 0, 0.045]);
+        flower.userData.head = head;
+        flower.userData.phase = index * 0.7;
+        flowerGroups.push(flower);
+      }
+
+      [[-2.5, 0.8], [-1.7, 1.2], [-2.9, -0.2], [2.4, 0.9], [1.8, 1.25], [2.9, -0.25], [-1.8, -2.4], [1.9, -2.5], [-3.2, -2.1], [3.3, 0.25]].forEach(([x, z], index) => {
+        addFlower(x, z, 0.48 + (index % 3) * 0.12, flowerColors[index % flowerColors.length], index);
+      });
+
+      let frameId = 0;
+      let timeoutId = 0;
+      let lastFrame = 0;
+      let inView = false;
+      const FPS_LIMIT_MS = 100;
+
+      function resizeScene() {
+        const width = Math.max(1, stage.clientWidth);
+        const height = Math.max(1, stage.clientHeight);
+        const aspect = width / height;
+        camera.left = -2.15 * aspect;
+        camera.right = 2.15 * aspect;
+        camera.top = 2.15;
+        camera.bottom = -2.15;
+        camera.updateProjectionMatrix();
+        renderer.setSize(width, height, false);
+        drawOnce();
+      }
+
+      function drawOnce() {
+        if (!document.hidden && inView) renderer.render(scene, camera);
+      }
+
+      function stopLoop() {
+        if (frameId) cancelAnimationFrame(frameId);
+        if (timeoutId) clearTimeout(timeoutId);
+        frameId = 0;
+        timeoutId = 0;
+      }
+
+      function scheduleFrame() {
+        if (frameId || timeoutId || document.hidden || !inView || !motionEnabled) return;
+        frameId = requestAnimationFrame(animate);
+      }
+
+      function animate(now) {
+        frameId = 0;
+        if (document.hidden || !inView || !motionEnabled) return;
+        lastFrame = now;
+        const time = now / 1000;
+        flowerGroups.forEach((flower) => {
+          flower.userData.head.rotation.z = Math.sin(time * 0.9 + flower.userData.phase) * 0.055;
+        });
+        renderer.render(scene, camera);
+        timeoutId = window.setTimeout(() => {
+          timeoutId = 0;
+          scheduleFrame();
+        }, FPS_LIMIT_MS);
+      }
+
+      function updateMotionControl() {
+        motionButton.setAttribute("aria-pressed", String(motionEnabled));
+        motionButton.textContent = motionEnabled ? "動態：開" : "靜態省電";
+        document.body.classList.toggle("garden-static", !motionEnabled);
+        stopLoop();
+        lastFrame = 0;
+        if (motionEnabled && inView && !document.hidden) scheduleFrame();
+        else drawOnce();
+        try { localStorage.setItem(motionKey, String(motionEnabled)); } catch {}
+      }
+
+      motionButton.addEventListener("click", () => {
+        motionEnabled = !motionEnabled;
+        updateMotionControl();
+      });
+      function spinPet() {
+        if (!motionEnabled) return;
+        const activePet = customPetImage.hidden ? petSvg : customPetImage;
+        activePet.classList.remove("pet-spin");
+        void activePet.getBoundingClientRect();
+        activePet.classList.add("pet-spin");
+        window.setTimeout(() => activePet.classList.remove("pet-spin"), 800);
+      }
+
+      petSvg.addEventListener("click", spinPet);
+      customPetImage.addEventListener("click", spinPet);
+      [petSvg, customPetImage].forEach((pet) => pet.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          spinPet();
+        }
+      }));
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) stopLoop();
+        else updateMotionControl();
+      });
+      new IntersectionObserver(([entry]) => {
+        inView = entry.isIntersecting;
+        if (inView) updateMotionControl();
+        else stopLoop();
+      }, { threshold: 0.05 }).observe(stage);
+      new ResizeObserver(resizeScene).observe(stage);
+      renderer.domElement.addEventListener("webglcontextlost", (event) => {
+        event.preventDefault();
+        stopLoop();
+        status.textContent = "3D 畫面暫停了；重新載入頁面即可恢復。";
+        status.style.zIndex = "2";
+      });
+      status.hidden = true;
+      motionButton.disabled = false;
+      resizeScene();
+      updateMotionControl();
+    } catch (error) {
+      status.textContent = "這個瀏覽器目前無法顯示 3D 花園，番茄鐘仍可正常使用。";
+      status.style.zIndex = "2";
+      motionButton.disabled = true;
+      console.error("無法初始化花園場景。", error);
+    }
+  -->
+  <script>
+    (() => {
+      const stage = document.querySelector("#pet-stage");
+      const status = document.querySelector("#garden-status");
+      const petSvg = document.querySelector("#garden-pet");
+      const customPetImage = document.querySelector("#garden-pet-custom");
+      const petImageInput = document.querySelector("#pet-image-file");
+      const petResetButton = document.querySelector("#pet-image-reset");
+      const motionButton = document.querySelector("#garden-motion");
+      const positionKey = "tomato-pet-position-v1";
+      const motionKey = "tomato-garden-motion-v1";
+      const defaultPosition = { x: 50, y: 58 };
+      let position = { ...defaultPosition };
+      let customPetObjectUrl = null;
+      let noticeTimeout = 0;
+      let drag = null;
+      let suppressClick = false;
+      let motionEnabled = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      try {
+        const storedPosition = JSON.parse(localStorage.getItem(positionKey) || "null");
+        if (Number.isFinite(storedPosition?.x) && Number.isFinite(storedPosition?.y)) position = storedPosition;
+        const storedMotion = localStorage.getItem(motionKey);
+        if (storedMotion !== null) motionEnabled = storedMotion === "true";
+      } catch {}
+
+      function showNotice(message) {
+        status.textContent = message;
+        status.hidden = false;
+        clearTimeout(noticeTimeout);
+        noticeTimeout = window.setTimeout(() => { status.hidden = true; }, 2400);
+      }
+
+      function activePet() {
+        return customPetImage.hidden ? petSvg : customPetImage;
+      }
+
+      function constrainPosition(x, y) {
+        const stageRect = stage.getBoundingClientRect();
+        const pet = activePet();
+        const petRect = pet.getBoundingClientRect();
+        const halfWidth = stageRect.width ? petRect.width / stageRect.width * 50 : 0;
+        const halfHeight = stageRect.height ? petRect.height / stageRect.height * 50 : 0;
+        const safeX = Number.isFinite(x) ? x : defaultPosition.x;
+        const safeY = Number.isFinite(y) ? y : defaultPosition.y;
+        return {
+          x: Math.max(halfWidth, Math.min(100 - halfWidth, safeX)),
+          y: Math.max(halfHeight, Math.min(100 - halfHeight, safeY))
+        };
+      }
+
+      function applyPosition(save = false) {
+        position = constrainPosition(position.x, position.y);
+        stage.style.setProperty("--pet-x", `${position.x}%`);
+        stage.style.setProperty("--pet-y", `${position.y}%`);
+        if (save) {
+          try { localStorage.setItem(positionKey, JSON.stringify(position)); } catch {}
+        }
+      }
+
+      function updateMotion() {
+        motionButton.setAttribute("aria-pressed", String(motionEnabled));
+        motionButton.textContent = motionEnabled ? "動態：開" : "靜態";
+        document.body.classList.toggle("pet-static", !motionEnabled);
+        try { localStorage.setItem(motionKey, String(motionEnabled)); } catch {}
+      }
+
+      function spinPet() {
+        if (!motionEnabled) return;
+        const pet = activePet();
+        pet.classList.remove("pet-spin");
+        void pet.getBoundingClientRect();
+        pet.classList.add("pet-spin");
+        window.setTimeout(() => pet.classList.remove("pet-spin"), 800);
+      }
+
+      function beginDrag(event) {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        drag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, origin: { ...position }, moved: false };
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }
+
+      function moveDrag(event) {
+        if (!drag || drag.pointerId !== event.pointerId) return;
+        const rect = stage.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const deltaX = event.clientX - drag.startX;
+        const deltaY = event.clientY - drag.startY;
+        if (Math.abs(deltaX) + Math.abs(deltaY) > 3) drag.moved = true;
+        position = constrainPosition(
+          drag.origin.x + deltaX / rect.width * 100,
+          drag.origin.y + deltaY / rect.height * 100
+        );
+        applyPosition(false);
+      }
+
+      function endDrag(event) {
+        if (!drag || drag.pointerId !== event.pointerId) return;
+        const moved = drag.moved;
+        drag = null;
+        applyPosition(moved);
+        if (moved) suppressClick = true;
+        else spinPet();
+      }
+
+      [petSvg, customPetImage].forEach((pet) => {
+        pet.addEventListener("pointerdown", beginDrag);
+        pet.addEventListener("pointermove", moveDrag);
+        pet.addEventListener("pointerup", endDrag);
+        pet.addEventListener("pointercancel", endDrag);
+        pet.addEventListener("click", (event) => {
+          if (!suppressClick) return;
+          suppressClick = false;
+          event.preventDefault();
+          event.stopPropagation();
+        });
+        pet.addEventListener("keydown", (event) => {
+          if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) {
+            event.preventDefault();
+            const distance = event.shiftKey ? 6 : 2;
+            if (event.key === "ArrowUp") position.y -= distance;
+            if (event.key === "ArrowDown") position.y += distance;
+            if (event.key === "ArrowLeft") position.x -= distance;
+            if (event.key === "ArrowRight") position.x += distance;
+            applyPosition(true);
+          } else if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            spinPet();
+          }
+        });
+      });
+
+      function openPetDatabase() {
+        return new Promise((resolve, reject) => {
+          const request = indexedDB.open("tomato-time-wallpapers-v1", 1);
+          request.onupgradeneeded = () => {
+            if (!request.result.objectStoreNames.contains("assets")) request.result.createObjectStore("assets", { keyPath: "id" });
+          };
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      }
+
+      function savePetImage(file) {
+        return openPetDatabase().then((database) => new Promise((resolve, reject) => {
+          const transaction = database.transaction("assets", "readwrite");
+          transaction.objectStore("assets").put({ id: "custom-pet-image", category: "pet", name: file.name, type: file.type, blob: file, createdAt: Date.now() });
+          transaction.oncomplete = resolve;
+          transaction.onerror = () => reject(transaction.error);
+        }));
+      }
+
+      function showCustomPet(url, name) {
+        const previousUrl = customPetObjectUrl;
+        customPetObjectUrl = url;
+        customPetImage.src = url;
+        customPetImage.alt = `${name}，自訂桌寵`;
+        customPetImage.setAttribute("role", "button");
+        customPetImage.setAttribute("aria-label", `${name}，拖曳移動桌寵`);
+        customPetImage.tabIndex = 0;
+        customPetImage.hidden = false;
+        petSvg.setAttribute("hidden", "");
+        petResetButton.hidden = false;
+        applyPosition(false);
+        if (previousUrl) URL.revokeObjectURL(previousUrl);
+      }
+
+      petImageInput.addEventListener("change", async () => {
+        const file = petImageInput.files?.[0];
+        petImageInput.value = "";
+        if (!file) return;
+        if (!file.type.startsWith("image/") || file.size > 15 * 1024 * 1024) {
+          showNotice(file.size > 15 * 1024 * 1024 ? "桌寵圖片上限為 15 MB。" : "請選擇圖片檔案。");
+          return;
+        }
+        const url = URL.createObjectURL(file);
+        const preview = new Image();
+        preview.onload = async () => {
+          try {
+            await savePetImage(file);
+            showCustomPet(url, file.name);
+            showNotice("自訂桌寵已儲存。");
+          } catch (error) {
+            URL.revokeObjectURL(url);
+            console.error("無法保存自訂桌寵圖片。", error);
+            showNotice("無法保存圖片，請檢查瀏覽器儲存空間。");
+          }
+        };
+        preview.onerror = () => {
+          URL.revokeObjectURL(url);
+          showNotice("無法讀取這個圖片檔案。");
+        };
+        preview.src = url;
+      });
+
+      document.querySelector("#pet-image-button").addEventListener("click", () => petImageInput.click());
+      document.querySelector("#pet-image-reset").addEventListener("click", async () => {
+        try {
+          const database = await openPetDatabase();
+          await new Promise((resolve, reject) => {
+            const transaction = database.transaction("assets", "readwrite");
+            transaction.objectStore("assets").delete("custom-pet-image");
+            transaction.oncomplete = resolve;
+            transaction.onerror = () => reject(transaction.error);
+          });
+          if (customPetObjectUrl) URL.revokeObjectURL(customPetObjectUrl);
+          customPetObjectUrl = null;
+          customPetImage.removeAttribute("src");
+          customPetImage.hidden = true;
+          petSvg.removeAttribute("hidden");
+          petResetButton.hidden = true;
+          applyPosition(false);
+          showNotice("已還原預設桌寵。");
+        } catch (error) {
+          console.error("無法還原桌寵圖片。", error);
+          showNotice("無法還原桌寵圖片，請稍後再試。");
+        }
+      });
+
+      document.querySelector("#pet-position-reset").addEventListener("click", () => {
+        position = { ...defaultPosition };
+        applyPosition(true);
+      });
+      motionButton.addEventListener("click", () => {
+        motionEnabled = !motionEnabled;
+        updateMotion();
+      });
+
+      applyPosition(false);
+      updateMotion();
+      openPetDatabase().then((database) => new Promise((resolve, reject) => {
+        const request = database.transaction("assets", "readonly").objectStore("assets").get("custom-pet-image");
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => reject(request.error);
+      })).then((savedPet) => {
+        if (savedPet?.blob) showCustomPet(URL.createObjectURL(savedPet.blob), savedPet.name);
+      }).catch((error) => console.warn("無法載入自訂桌寵圖片。", error));
+
+      window.addEventListener("beforeunload", () => {
+        if (customPetObjectUrl) URL.revokeObjectURL(customPetObjectUrl);
+      });
+    })();
+  </script>
+</body>
+</html>
